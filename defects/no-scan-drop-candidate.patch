@@ -1,0 +1,12 @@
+--- a/pg_index_waste--0.1.0.sql
++++ b/pg_index_waste--0.1.0.sql
+@@ -142,7 +142,8 @@
+        ((NOT x.indisvalid AND x.index_relkind <> 'I'
+          AND NOT x.build_active AND w.has_stats AND x.constraint_oid IS NULL)
+         OR (dg.fingerprint IS NOT NULL AND x.index_oid <> dg.keeper_oid
+-            AND x.constraint_oid IS NULL)) AS drop_candidate,
++            AND x.constraint_oid IS NULL)
++        OR (x.indisvalid AND COALESCE(x.idx_scan, 0) = 0)) AS drop_candidate,
+        x.index_bytes, x.table_bytes,
+        CASE WHEN x.table_bytes > 0
+             THEN round(100.0 * x.index_bytes / x.table_bytes, 2) END,

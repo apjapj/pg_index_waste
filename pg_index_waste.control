@@ -1,0 +1,5 @@
+# pg_index_waste extension
+comment = 'Which indexes cost more than they give?'
+default_version = '0.1.0'
+relocatable = false
+trusted = false

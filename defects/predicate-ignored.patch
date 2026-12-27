@@ -1,0 +1,11 @@
+--- a/pg_index_waste--0.1.0.sql
++++ b/pg_index_waste--0.1.0.sql
+@@ -108,7 +108,7 @@
+            x.table_oid::text, x.amname, x.key_columns, x.opclasses, x.collations,
+            x.sort_options, x.indnkeyatts::text, x.indnatts::text,
+            x.indisunique::text, x.nulls_not_distinct::text,
+-           coalesce(x.expression_tree, ''), coalesce(x.predicate, '')
++           coalesce(x.expression_tree, '')
+          )) AS fingerprint
+     FROM indexes x
+ ),
