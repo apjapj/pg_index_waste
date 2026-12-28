@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# vendored from the extension template at f2fbeaf5cae8; do not edit here.
+# vendored from the extension template at 0cf2979e79e9; do not edit here.
 # Edit the template and re-run its sync.sh for this repository.
-# template-sha256: 7a8318a29a30f2bd3d282c482343ca6404d7ff9aaa839a5ff30084882bbf59eb
+# template-sha256: 153d7008314863c63b40165ba8e44304501b17dda351cf64ca12a12cbfb64715
 # lint.sh: every database-free check for the shared extension layout.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,6 +18,7 @@ required=(
     scripts/lint.sh scripts/check-contract.sh scripts/check-template-drift.sh
     test/00_install.sql scripts/template-manifest .forgejo/workflows/ci.yml
     scripts/release.sh scripts/pgxn-meta.py scripts/check-internal-refs.sh scripts/check-public-release.sh
+    scripts/family-section.py scripts/family.toml
 )
 # Paths release.sh leaves out of the public tree (pgxn.toml [archive] leave_out, the internal CI
 # folder, .mailmap). In a public tree they are absent by design, so a missing one is not a failure.
@@ -49,9 +50,14 @@ want_lic=192477323bd8950104ccbe4eec6649f9
 got_lic=$(md5sum LICENSE | cut -d' ' -f1)
 [ "$got_lic" = "$want_lic" ] && ok "LICENSE is the family licence" || bad "LICENSE md5 is $got_lic"
 
-if grep -RInE 'https?://|/home/|192\.168|forgejo\.lan|wiki\.lan|([0-9]{1,3}\.){3}[0-9]{1,3}' \
+# The family's public repository URLs are allowed (the README family section links them); every
+# other URL, host, address or local path is not. The account is split so this line is not itself a hit.
+account='apj'"apj"
+url_rule='https?://|/home/|192\.168|forgejo\.lan|wiki\.lan|([0-9]{1,3}\.){3}[0-9]{1,3}'
+if grep -RIhE "$url_rule" \
         --exclude-dir=.git --exclude=.git --exclude=LICENSE --exclude=lint.sh \
-        --exclude=secrets.yml --exclude=pgxn.toml . >/dev/null 2>&1; then
+        --exclude=secrets.yml --exclude=pgxn.toml . 2>/dev/null \
+   | sed -E "s#https://github\.com/$account/pg_[a-z0-9_]+##g" | grep -qE "$url_rule"; then
     bad "a URL, host, address or local path is present"
 else
     ok "no URL, host, address or local path"
@@ -84,6 +90,8 @@ fi
 # What must never be published (private names, personal addresses, assistant mentions, a PG 19
 # pre-release in CI) is caught on every change, not first at the release or the public push.
 ./scripts/check-public-release.sh || fail=1
+# The README family section is generated from scripts/family.toml; a stale or hand-edited one fails.
+python3 ./scripts/family-section.py --check || fail=1
 
 [ "$fail" -eq 0 ] && echo "lint passed" || echo "lint failed"
 exit "$fail"
