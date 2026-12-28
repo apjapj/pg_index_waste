@@ -22,18 +22,32 @@ no statement.
 The optional `pgstattuple` extension supplies the measured bloat reading; when it is absent, that
 class says `not_measured`, never a clean result. No sibling is required.
 
-Stage 2 shipped `index_waste()` and `index_waste_text()` for invalid indexes and indexes with no
-scans in the observed window. Stage 3 adds exact duplicate groups and the opt-in `index_waste_bloat()`
-measurement. Stage 4 adds `index_waste_command()`: invalid indexes get `REINDEX INDEX CONCURRENTLY`,
-duplicate non-keepers get `DROP INDEX CONCURRENTLY`, and no-scan rows stay review-only unless the
-caller explicitly opts in. Constraint-owned, partitioned and uncertain rows get no statement. Every
-no-scan row carries the reasons it may be wrong. There is no history table or alert. The approved
-design is in [docs/design.md](docs/design.md).
+There is no history table or alert yet. The design is in [docs/design.md](docs/design.md).
+
+## Quick start
+
+```sql
+CREATE EXTENSION pg_index_waste;
+SELECT * FROM index_waste_text();      -- invalid, duplicate and no-scan indexes, with why each may be wrong
+SELECT * FROM index_waste_command();   -- one reviewed statement per safe row; returned, never run
+SELECT * FROM index_waste_bloat('orders_pkey'::regclass);  -- measured bloat, needs pgstattuple
+```
+
+`index_waste_command(window, true)` also offers `DROP INDEX CONCURRENTLY` for no-scan indexes; without
+that opt-in they stay review-only.
 
 ## Install
 
+From PGXN:
+
 ```bash
-git clone <this repository>
+pgxn install pg_index_waste
+```
+
+Or from a clone of this repository:
+
+```bash
+git clone https://github.com/apjapj/pg_index_waste
 cd pg_index_waste
 sudo make install
 ```
@@ -42,15 +56,29 @@ sudo make install
 CREATE EXTENSION pg_index_waste;
 ```
 
-The Stage 2 and Stage 3 readers and the Stage 4 Act command are installed; there is no history
-table or alert. The grants are in [INSTALL.md](INSTALL.md). A small install and uninstall script pair
+The grants are in [INSTALL.md](INSTALL.md). A small install and uninstall script pair
 is in `scripts/sql/`.
 
+<!-- BEGIN family section: generated from scripts/family.toml by scripts/family-section.py; edit the list, not this text -->
 ## The family
 
-This tool answers one question and installs independently. The family's alert contract and the other
-tools are in the pg_incident_watch umbrella. The product name of any commercial tool reviewed in the
-landscape pages is internal and does not appear here.
+pg_index_waste is one of a family of small, pure-SQL PostgreSQL extensions. Each one answers one question and installs on its own. Any combination can share a database. The family at the time of this release:
+
+| Extension | Question it answers |
+|---|---|
+| [pg_lock_tree](https://github.com/apjapj/pg_lock_tree) | What is stuck right now? |
+| [pg_bloat_cause](https://github.com/apjapj/pg_bloat_cause) | What is keeping dead rows from being cleaned up? |
+| [pg_limit_runway](https://github.com/apjapj/pg_limit_runway) | Which hard limit will we hit next, and when? |
+| [pg_migration_guard](https://github.com/apjapj/pg_migration_guard) | Will this change lock production? |
+| [pg_config_risk](https://github.com/apjapj/pg_config_risk) | Which setting is putting my data at risk? |
+| [pg_query_regress](https://github.com/apjapj/pg_query_regress) | What got slower since yesterday? |
+| **pg_index_waste** (this extension) | Which indexes cost more than they give? |
+| [pg_slow_cause](https://github.com/apjapj/pg_slow_cause) | What in this plan is making the query slow? |
+| [pg_wal_pressure](https://github.com/apjapj/pg_wal_pressure) | Why is WAL piling up? |
+| [pg_lag_cause](https://github.com/apjapj/pg_lag_cause) | Why is the standby behind? |
+
+The current list, the shared alert format and the reference listener are in [pg_incident_watch](https://github.com/apjapj/pg_incident_watch). That repository also has the script that installs the extensions together in one database and runs their tests.
+<!-- END family section -->
 
 ## Development
 
@@ -65,5 +93,4 @@ make check-uninstall   # DROP EXTENSION leaves no function or relation
 ./ci/job.sh 18         # a scratch server in Docker, on PostgreSQL 18
 ```
 
-The design is in [docs/design.md](docs/design.md). The Diagnose readers read index statistics, not
-table rows. Every release is tested on PostgreSQL 14, 15, 16, 17, 18 and 19.0.
+The readers read index statistics, not table rows. Every release is tested on PostgreSQL 14, 15, 16, 17, 18 and 19.0.
