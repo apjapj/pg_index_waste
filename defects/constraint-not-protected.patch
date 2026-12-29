@@ -1,5 +1,5 @@
---- a/pg_index_waste--0.1.0.sql
-+++ b/pg_index_waste--0.1.0.sql
+--- a/pg_index_waste--0.2.0.sql
++++ b/pg_index_waste--0.2.0.sql
 @@ -131,7 +131,6 @@
  SELECT x.schema_name, x.table_name, x.index_name, x.index_oid, x.table_oid,
         CASE WHEN NOT x.indisvalid THEN 'invalid'

@@ -19,11 +19,18 @@ if grep -q 'index_waste_bloat(oid)' INSTALL.md \
 else
     bad "INSTALL.md does not describe the actual readers and command"
 fi
-if grep -q '^## 0.1.0 - ' CHANGELOG.md \
-   && grep -q 'Status: \*\*0.1.0' README.md; then
-    ok "README and CHANGELOG name 0.1.0"
+if grep -q '^## 0.2.0 - ' CHANGELOG.md && grep -q '^## 0.1.0 - ' CHANGELOG.md \
+   && grep -q 'Status: \*\*0.2.0' README.md; then
+    ok "README and CHANGELOG name 0.2.0"
 else
-    bad "README and CHANGELOG do not name 0.1.0"
+    bad "README and CHANGELOG do not name 0.2.0"
+fi
+if grep -q 'index_waste_sample(timestamptz)' INSTALL.md \
+   && grep -q 'index_waste_notify(interval)' INSTALL.md \
+   && grep -q 'index_waste_notify_resolved()' INSTALL.md; then
+    ok "INSTALL.md names the 0.2.0 sampler and alert functions"
+else
+    bad "INSTALL.md does not describe the 0.2.0 sampler and alerts"
 fi
 if grep -q 'maintainer = "Piotr Adamiak <maintainer@slonik.vip>"' pgxn.toml \
    && ! grep -q 'placeholder@example.invalid' pgxn.toml; then

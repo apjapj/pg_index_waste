@@ -1,0 +1,13 @@
+--- a/pg_index_waste--0.2.0.sql
++++ b/pg_index_waste--0.2.0.sql
+@@ -742,10 +742,6 @@
+             r.table_name, r.index_name, v_window, r.idx_scan)
+     ON CONFLICT DO NOTHING;
+     GET DIAGNOSTICS v_inserted = ROW_COUNT;
+-    IF v_inserted = 0 THEN
+-      CONTINUE;
+-    END IF;
+-
+     PERFORM pg_catalog.pg_notify('index_waste', pg_catalog.json_build_object(
+       'tool',           'pg_index_waste',
+       'channel',        'index_waste',

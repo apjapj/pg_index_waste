@@ -1,0 +1,10 @@
+--- a/pg_index_waste--0.2.0.sql
++++ b/pg_index_waste--0.2.0.sql
+@@ -1002,7 +1002,6 @@
+   FROM fk f
+   JOIN cov cv ON cv.con_oid = f.con_oid
+  WHERE NOT cv.self_covered
+-   AND (f.relkind <> 'p' OR cv.leaves = 0 OR cv.leaves_covered < cv.leaves)
+  ORDER BY pg_catalog.pg_total_relation_size(f.conrelid) DESC, f.schema_name, f.table_name, f.conname;
+ $fn$;
+ 

@@ -1,0 +1,11 @@
+--- a/pg_index_waste--0.2.0.sql
++++ b/pg_index_waste--0.2.0.sql
+@@ -99,7 +99,7 @@
+     JOIN pg_catalog.pg_am am ON am.oid = ic.relam
+     JOIN pg_catalog.pg_stat_user_indexes s ON s.indexrelid = i.indexrelid
+     LEFT JOIN pg_catalog.pg_stat_user_tables ts ON ts.relid = i.indrelid
+-    LEFT JOIN pg_catalog.pg_constraint c ON c.conindid = i.indexrelid AND c.contype IN ('p', 'u', 'x')
++    LEFT JOIN pg_catalog.pg_constraint c ON c.conindid = i.indexrelid
+    WHERE i.indislive
+      -- The extension's own history tables and their indexes are not findings (audit IW-3).
+      AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_depend d

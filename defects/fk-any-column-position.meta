@@ -1,0 +1,6 @@
+id=fk-any-column-position
+class=diagnose
+found=0.2.0 build, 2026-12-28
+fixed=0.2.0
+test=test/07_fk_missing.sql
+detail=Counts an index whose foreign-key columns are not leading; the lookup cannot use it.

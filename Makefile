@@ -1,5 +1,5 @@
 EXTENSION = pg_index_waste
-DATA      = pg_index_waste--0.1.0.sql
+DATA      = pg_index_waste--0.2.0.sql pg_index_waste--0.1.0--0.2.0.sql previous/pg_index_waste--0.1.0.sql
 PGFILEDESC = "pg_index_waste - which indexes cost more than they give"
 
 PG_CONFIG = pg_config

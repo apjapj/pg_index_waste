@@ -3,8 +3,8 @@
 **Which indexes cost more than they give?**
 
 Part of the pg_incident_watch family. Pure SQL, PostgreSQL 14 and later, no restart, no
-`shared_preload_libraries`. Status: **0.1.0, the first public release**; Detect and Review arrive
-in v0.2, and until then it sends no family alerts.
+`shared_preload_libraries`. Status: **0.2.0**: Detect and Review on top of 0.1.0, so it now keeps
+sampled history, sends family alerts and has a weekly check for foreign keys without an index.
 
 ## What it does
 
@@ -22,7 +22,21 @@ no statement.
 The optional `pgstattuple` extension supplies the measured bloat reading; when it is absent, that
 class says `not_measured`, never a clean result. No sibling is required.
 
-There is no history table or alert yet. The design is in [docs/design.md](docs/design.md).
+`index_waste_sample()` records every user index at one instant: its scans, size, validity and
+finding. `index_waste_notify()` then sends one family alert on the `index_waste` channel for each new
+invalid index, each new exact duplicate, and each index whose scans stopped for a whole window, and
+`index_waste_notify_resolved()` sends one clear when that is over. An index that never had a scan is
+not alerted; it stays a no-scan finding for review. A statistics reset proves nothing, so it neither
+clears nor raises the scans-stopped alert. `index_waste_scans_still()` shows, for each index, since
+when its scan counter has not moved.
+
+The weekly check `index_waste_fk_missing()` lists foreign keys whose referencing columns have no
+usable index: deleting or changing a referenced key then scans the whole referencing table. Each row
+says why it may not matter, and offers one `CREATE INDEX CONCURRENTLY` statement that it never runs.
+A partial, invalid or non-B-tree index, or one where the key columns are not leading, does not count.
+A partitioned table counts as covered when its parent has a partitioned index or every partition has
+its own. The design is in [docs/design.md](docs/design.md); the alerts
+are in [docs/alerting.md](docs/alerting.md).
 
 ## Quick start
 
@@ -31,6 +45,17 @@ CREATE EXTENSION pg_index_waste;
 SELECT * FROM index_waste_text();      -- invalid, duplicate and no-scan indexes, with why each may be wrong
 SELECT * FROM index_waste_command();   -- one reviewed statement per safe row; returned, never run
 SELECT * FROM index_waste_bloat('orders_pkey'::regclass);  -- measured bloat, needs pgstattuple
+SELECT * FROM index_waste_fk_missing();  -- weekly: foreign keys with no index, and a statement to add one
+```
+
+For history and alerts, sample on a schedule, then notify:
+
+```sql
+SELECT * FROM index_waste_sample();          -- one sample of every user index
+SELECT index_waste_notify();                 -- alerting, once per new problem
+SELECT index_waste_notify_resolved();        -- cleared, once per problem that is over
+SELECT * FROM index_waste_scans_still();     -- since when each index's scans have not moved
+SELECT * FROM index_waste_prune('90 days');  -- keep more history than the alert window
 ```
 
 `index_waste_command(window, true)` also offers `DROP INDEX CONCURRENTLY` for no-scan indexes; without
@@ -87,10 +112,10 @@ make lint              # database-free checks and the negative contract check
 make prove             # pgTAP, against a database with the extension installed
 make defects PG=18     # re-inject each recorded defect and require its test to fail
 make bench-overhead    # the stated zero-scan fixture, with a self-check
-make check-upgrade     # install, drop and reinstall at the current version
+make check-upgrade     # 0.1.0 then ALTER EXTENSION UPDATE, compared with a fresh 0.2.0
 make check-uninstall   # DROP EXTENSION leaves no function or relation
 ./ci/job.sh 14         # a scratch server in Docker, on PostgreSQL 14
 ./ci/job.sh 18         # a scratch server in Docker, on PostgreSQL 18
 ```
 
-The readers read index statistics, not table rows. Every release is tested on PostgreSQL 14, 15, 16, 17, 18 and 19.0.
+The readers read index statistics, not table rows. The sampler writes only its own history tables. Every release is tested on PostgreSQL 14, 15, 16, 17, 18 and 19.0.
