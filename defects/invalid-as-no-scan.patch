@@ -1,5 +1,5 @@
---- a/pg_index_waste--0.1.0.sql
-+++ b/pg_index_waste--0.1.0.sql
+--- a/pg_index_waste--0.2.0.sql
++++ b/pg_index_waste--0.2.0.sql
 @@ -129,8 +129,7 @@
    HAVING count(*) > 1
  )

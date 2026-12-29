@@ -5,7 +5,7 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 
 BEGIN;
 
-SELECT plan(15);
+SELECT plan(17);
 
 DROP ROLE IF EXISTS index_waste_reader;
 DROP ROLE IF EXISTS index_waste_no_grant;
@@ -14,8 +14,8 @@ CREATE ROLE index_waste_no_grant;
 
 SELECT is(
     (SELECT extversion FROM pg_extension WHERE extname = 'pg_index_waste'),
-    '0.1.0',
-    'the extension reports version 0.1.0'
+    '0.2.0',
+    'the extension reports version 0.2.0'
 );
 
 SELECT ok(
@@ -32,32 +32,52 @@ SELECT ok(
 );
 
 SELECT ok(
-    NOT EXISTS (
-        SELECT 1
-          FROM pg_class c
-          JOIN pg_namespace n ON n.oid = c.relnamespace
-         WHERE n.nspname = 'public'
-           AND c.relname IN (
-               'index_waste_snapshot',
-               'index_waste_history',
-               'index_waste_alert'
-           )
-    ),
-    'the extension has no history or alert table'
+    to_regprocedure('public.index_waste_sample(timestamptz)') IS NOT NULL
+    AND to_regprocedure('public.index_waste_prune(interval)') IS NOT NULL
+    AND to_regprocedure('public.index_waste_scans_still(interval)') IS NOT NULL
+    AND to_regprocedure('public.index_waste_notify(interval)') IS NOT NULL
+    AND to_regprocedure('public.index_waste_notify_resolved()') IS NOT NULL
+    AND to_regprocedure('public.index_waste_fk_missing()') IS NOT NULL,
+    'the 0.2.0 sampler, review, alert and foreign-key functions exist'
+);
+
+SELECT is(
+    (SELECT array_agg(c.relname::text ORDER BY c.relname)
+       FROM pg_class c
+       JOIN pg_depend d ON d.objid = c.oid AND d.classid = 'pg_class'::regclass
+                       AND d.refclassid = 'pg_extension'::regclass AND d.deptype = 'e'
+       JOIN pg_extension e ON e.oid = d.refobjid
+      WHERE e.extname = 'pg_index_waste' AND c.relkind = 'r'),
+    ARRAY['index_waste_alert', 'index_waste_history', 'index_waste_snapshot'],
+    'the extension owns exactly the snapshot, history and alert tables'
+);
+
+SELECT is(
+    (SELECT array_agg(p.proname::text ORDER BY p.proname)
+       FROM pg_proc p
+       JOIN pg_depend d ON d.objid = p.oid AND d.classid = 'pg_proc'::regclass
+                       AND d.refclassid = 'pg_extension'::regclass
+       JOIN pg_extension e ON e.oid = d.refobjid
+      WHERE e.extname = 'pg_index_waste'
+        AND p.prosrc ~* 'pg_notify'),
+    ARRAY['index_waste_notify', 'index_waste_notify_resolved'],
+    'only the two alert functions send a NOTIFY'
 );
 
 SELECT ok(
     NOT EXISTS (
-        SELECT 1
-          FROM pg_proc p
-          JOIN pg_depend d ON d.objid = p.oid
-                          AND d.classid = 'pg_proc'::regclass
+        SELECT 1 FROM pg_proc p
+          JOIN pg_depend d ON d.objid = p.oid AND d.classid = 'pg_proc'::regclass
                           AND d.refclassid = 'pg_extension'::regclass
           JOIN pg_extension e ON e.oid = d.refobjid
          WHERE e.extname = 'pg_index_waste'
-           AND (p.prosrc ~* '(^|[^a-z_])notify([^a-z_]|$)' OR p.prosrc ~* 'pg_notify')
+           AND p.proname IN ('index_waste_sample', 'index_waste_prune', 'index_waste_scans_still',
+                             'index_waste_notify', 'index_waste_notify_resolved',
+                             'index_waste_fk_missing')
+           AND (has_function_privilege('index_waste_no_grant', p.oid, 'EXECUTE')
+                OR has_function_privilege('index_waste_reader', p.oid, 'EXECUTE'))
     ),
-    'no extension function sends a NOTIFY'
+    'the 0.2.0 functions are granted to nobody by the extension'
 );
 
 GRANT EXECUTE ON FUNCTION

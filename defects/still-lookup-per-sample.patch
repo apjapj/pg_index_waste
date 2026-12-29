@@ -1,0 +1,15 @@
+--- a/pg_index_waste--0.2.0.sql
++++ b/pg_index_waste--0.2.0.sql
+@@ -660,9 +660,10 @@
+          CASE WHEN c.idx_scan = 0 THEN c.window_start
+               ELSE (SELECT min(p.sampled_at)
+                       FROM @extschema@.index_waste_history p
++                      JOIN @extschema@.index_waste_snapshot ps ON ps.sampled_at = p.sampled_at
+                      WHERE p.index_oid = c.index_oid
+-                       AND p.idx_scan = c.idx_scan
+-                       AND p.sampled_at >= c.window_start)
++                       AND ps.window_start IS NOT DISTINCT FROM c.window_start
++                       AND p.idx_scan + 0 = c.idx_scan)
+          END AS still_since
+     FROM cur c
+ )

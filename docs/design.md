@@ -1,6 +1,6 @@
 # pg_index_waste: design note
 
-Status: approved on 2026-11-04, including all twelve decisions below; Stage 1, Stage 2, Stage 3 and Stage 4 are implemented. Detect and Review remain v0.2.
+Status: approved on 2026-11-04, including all twelve decisions below; Stages 1 to 4 shipped in 0.1.0, and Stage 5, Detect and Review, is implemented in 0.2.0 as described under "Detect and Review" and in [alerting.md](alerting.md).
 
 This is Stage 0 for the family row "Which indexes cost more than they give?". It follows the shape
 of `pg-config-risk-design.md`: a small, certain tool, claims separated from evidence, and no action
@@ -112,6 +112,17 @@ The alert is on the family contract: a new invalid index, a new exact duplicate,
 crosses from some scans to no scans over a full observed window. The cleared event names the index
 that disappeared or was reindexed. A sample that could not read a class records the gap; it does not
 send a clear.
+
+**As implemented in 0.2.0.** `index_waste_sample()` writes one `index_waste_snapshot` header (sample
+time, statistics window start, counts, gaps) and one `index_waste_history` row per user index. The
+measured bloat numbers are not sampled: `pgstatindex` reads the whole index, which is too heavy for a
+schedule, so it stays the opt-in `index_waste_bloat(oid)`. Both alert functions read the latest
+sample. "Some scans to no scans over a full window" is decided inside one statistics window: a zero
+counter proves no scans since the window start, and a counter equal to an earlier sample's proves no
+scans since that sample; the index must also have had a scan somewhere in the history. The only gap
+a sample records today is the invalid class without `pg_read_all_stats`; such a sample's invalid rows
+are `not established` and send no onset. A statistics reset is not a clear. The scans-stopped alert
+clears only on a scan seen after the onset.
 
 ## Scenarios that must show the surprises
 
@@ -227,14 +238,14 @@ Each is a patch that must make its named test fail again.
 
 All twelve recommendations were approved. They are recorded here as decisions, not open questions.
 
-1. **v0.1 scope:** Diagnose and Act. Detect and Review arrive in v0.2.
+1. **v0.1 scope:** Diagnose and Act. Detect and Review arrive in v0.2 (shipped in 0.2.0).
 2. **Measured bloat:** the optional `pgstattuple` dependency is allowed; when it is absent the bloat class is `not_measured`, never a clean result.
 3. **The word "bloated":** one fixed, documented rung with the raw `pgstatindex` numbers always shown. The rung is fixed, not configurable.
 4. **Zero-scan indexes:** review-only by default. A drop statement appears only with an explicit opt-in, never as the default answer.
 5. **Constraint-owned indexes:** name the constraint and stop. v0.1 does not print `ALTER TABLE ... DROP CONSTRAINT`.
 6. **Duplicates:** exact duplicates only. Prefix and overlapping indexes are separate evidence, not this class.
 7. **Partitioned indexes:** one row per child plus a parent summary, with no aggregate drop.
-8. **Standby-only use:** v0.1 says it is not visible and keeps zero-scan observations review-only. A second connection is v0.2.
+8. **Standby-only use:** v0.1 says it is not visible and keeps zero-scan observations review-only. A second connection was planned for v0.2 and is still open after 0.2.0.
 9. **Observed window:** at least 30 days or one full business cycle. A shorter window is an observation, not an unused classification.
 10. **Detect and Review:** v0.2. v0.1 must say it is not yet a full family member until v0.2 exists.
 11. **Public shape:** functions only: `index_waste()`, `index_waste_text()` and `index_waste_command()`. A view can follow if a reader needs one.

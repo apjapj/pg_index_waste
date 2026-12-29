@@ -1,0 +1,12 @@
+--- a/pg_index_waste--0.2.0.sql
++++ b/pg_index_waste--0.2.0.sql
+@@ -823,8 +823,7 @@
+     ELSIF a.alert = 'scans stopped' THEN
+       -- Only a scan seen after the onset clears. A statistics reset sets the counter to zero and
+       -- proves nothing either way, so it neither clears nor re-alerts.
+-      IF (v_window IS NOT DISTINCT FROM a.window_start AND v_now.idx_scan > a.idx_scan)
+-         OR (v_window IS DISTINCT FROM a.window_start AND v_now.idx_scan > 0) THEN
++      IF v_now.idx_scan <> a.idx_scan THEN
+         v_clear := true;
+         v_reason := 'a scan was recorded after the alert';
+       END IF;

@@ -10,14 +10,17 @@ required=(
     scripts/sql/install.sql scripts/sql/uninstall.sql ci/Dockerfile
     scripts/check-docs.sh scripts/check-ci-contract.sh
     test/01_index_waste.sql test/02_duplicates_bloat.sql
-    test/03_pgstattuple.sql test/04_command.sql
+    test/03_pgstattuple.sql test/04_command.sql test/07_fk_missing.sql test/08_history_cost.sql
 )
 for f in "${required[@]}"; do
     [ -f "$f" ] && ok "$f exists" || bad "$f is missing"
 done
 
 want=$(sed -n "s/^default_version *= *'\([^']*\)'/\1/p" pg_index_waste.control)
-[ "$want" = "0.1.0" ] && ok "control says 0.1.0" || bad "control version is '$want', expected 0.1.0"
+[ "$want" = "0.2.0" ] && ok "control says 0.2.0" || bad "control version is '$want', expected 0.2.0"
+[ -f "pg_index_waste--0.1.0--0.2.0.sql" ] && [ -f "previous/pg_index_waste--0.1.0.sql" ] \
+    && ok "the 0.1.0 script and its update path to 0.2.0 exist" \
+    || bad "the 0.1.0 to 0.2.0 update path is missing"
 [ -f "pg_index_waste--${want}.sql" ] && ok "the control version has a release script" \
     || bad "pg_index_waste--${want}.sql is missing"
 
@@ -42,9 +45,9 @@ if grep -q 'patch' ci/Dockerfile \
 else
     bad "the defect image or CI prerequisite does not include patch"
 fi
-if grep -q 'pg_index_waste--0.1.0.sql' ci/job.sh \
-   || { [ -f "$wf" ] && grep -q 'got" = "0.1.0' "$wf"; }; then
-    bad "CI hard-codes the 0.1.0 release file or version"
+if grep -qE 'pg_index_waste--0\.[12]\.0\.sql' ci/job.sh \
+   || { [ -f "$wf" ] && grep -qE 'got" = "0\.[12]\.0' "$wf"; }; then
+    bad "CI hard-codes a release file or version"
 else
     ok "CI derives the release version from the control file"
 fi

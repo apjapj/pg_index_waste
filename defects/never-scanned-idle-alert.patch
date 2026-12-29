@@ -1,0 +1,11 @@
+--- a/pg_index_waste--0.2.0.sql
++++ b/pg_index_waste--0.2.0.sql
+@@ -727,7 +727,7 @@
+     SELECT 'scans stopped', q.index_oid, q.schema_name, q.table_name, q.index_name,
+            q.index_bytes, q.idx_scan, NULL, q.still_since
+       FROM @extschema@.index_waste_scans_still(p_window) q
+-     WHERE q.had_scans AND q.window_full
++     WHERE q.window_full
+     ORDER BY 1, 3, 5
+   LOOP
+     v_subject := pg_catalog.format('%s index %I.%I',

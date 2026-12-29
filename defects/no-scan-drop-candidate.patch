@@ -1,5 +1,5 @@
---- a/pg_index_waste--0.1.0.sql
-+++ b/pg_index_waste--0.1.0.sql
+--- a/pg_index_waste--0.2.0.sql
++++ b/pg_index_waste--0.2.0.sql
 @@ -142,7 +142,8 @@
         ((NOT x.indisvalid AND x.index_relkind <> 'I'
           AND NOT x.build_active AND w.has_stats AND x.constraint_oid IS NULL)

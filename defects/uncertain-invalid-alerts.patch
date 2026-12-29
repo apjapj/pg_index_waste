@@ -1,0 +1,11 @@
+--- a/pg_index_waste--0.2.0.sql
++++ b/pg_index_waste--0.2.0.sql
+@@ -716,7 +716,7 @@
+     SELECT 'invalid'::text AS alert, h.index_oid, h.schema_name, h.table_name, h.index_name,
+            h.index_bytes, h.idx_scan, NULL::name AS duplicate_of, NULL::timestamptz AS still_since
+       FROM @extschema@.index_waste_history h
+-     WHERE h.sampled_at = v_latest AND h.kind = 'invalid' AND h.certainty = 'certain'
++     WHERE h.sampled_at = v_latest AND h.kind = 'invalid'
+     UNION ALL
+     SELECT 'exact duplicate', h.index_oid, h.schema_name, h.table_name, h.index_name,
+            h.index_bytes, h.idx_scan, h.duplicate_of, NULL
