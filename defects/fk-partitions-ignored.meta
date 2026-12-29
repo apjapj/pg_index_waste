@@ -1,0 +1,6 @@
+id=fk-partitions-ignored
+class=diagnose
+found=0.2.0 build, 2026-12-28
+fixed=0.2.0
+test=test/07_fk_missing.sql
+detail=Reads only the parent of a partitioned table, so a table whose every partition has an index is reported (audit IW-2).

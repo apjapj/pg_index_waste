@@ -1,0 +1,11 @@
+--- a/pg_index_waste--0.2.0.sql
++++ b/pg_index_waste--0.2.0.sql
+@@ -105,7 +105,7 @@
+ fingerprinted AS (
+   SELECT x.*,
+          md5(concat_ws('|',
+-           x.table_oid::text, x.amname, x.key_columns, x.opclasses, x.collations,
++           x.table_oid::text, x.amname, x.key_columns, x.collations,
+            x.sort_options, x.indnkeyatts::text, x.indnatts::text,
+            x.indisunique::text, x.nulls_not_distinct::text,
+            coalesce(x.expression_tree, ''), coalesce(x.predicate, '')
