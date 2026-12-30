@@ -2,6 +2,8 @@
 
 **Which indexes cost more than they give?**
 
+![Terminal output of pg_index_waste on PostgreSQL 18: an invalid index, an exact duplicate and an index with no scans recorded, each with its certainty; REINDEX and DROP INDEX CONCURRENTLY commands only for the certain ones.](https://github.com/apjapj/pg_incident_watch/raw/main/images/pg_index_waste.png)
+
 Part of the pg_incident_watch family. Pure SQL, PostgreSQL 14 and later, no restart, no
 `shared_preload_libraries`. Status: **0.2.0**: Detect and Review on top of 0.1.0, so it now keeps
 sampled history, sends family alerts and has a weekly check for foreign keys without an index.
